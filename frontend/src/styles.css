@@ -1,0 +1,201 @@
+/* Panel theme: forced dark with the brand gradient (mirrors the Filament panel). */
+:root {
+  color-scheme: dark;
+}
+
+/* Thin scrollbars (native browsers). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Thin scrollbars for Mantine ScrollArea (e.g. the sidebar). */
+.mantine-ScrollArea-scrollbar {
+  background: transparent !important;
+}
+
+.mantine-ScrollArea-scrollbar[data-orientation='vertical'] {
+  width: 3px !important;
+}
+
+.mantine-ScrollArea-scrollbar[data-orientation='horizontal'] {
+  height: 3px !important;
+}
+
+.mantine-ScrollArea-thumb {
+  background-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* Translucent surfaces so the gradient shows through, like the Filament panel. */
+.lucky-shell-navbar {
+  background: rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(6px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.lucky-shell-header {
+  background: rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.lucky-shell-main {
+  background: rgba(0, 0, 0, 0.2) !important;
+}
+
+.lucky-card {
+  background: rgba(0, 0, 0, 0.70) !important;
+  backdrop-filter: blur(6px);
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lucky-nav-group-label {
+  color: #ffffff;
+  opacity: 0.6;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.5rem 0.75rem 0.25rem;
+}
+
+/* Semi-transparent, glassy inputs to match the card background. */
+.mantine-Input-input {
+  --input-bg: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+.mantine-Input-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.mantine-RichTextEditor-root {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.mantine-RichTextEditor-toolbar {
+  background-color: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  border-color: rgba(255, 255, 255, 0.12);
+  display: flex;
+  justify-content: center;
+}
+
+.mantine-RichTextEditor-toolbar button{
+  background-color: rgba(0, 0, 0,0.5);
+  border-radius: 0px;
+}
+
+.mantine-RichTextEditor-content {
+  background-color: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  color: #fff;
+}
+
+.mantine-RichTextEditor-content .ProseMirror {
+  color: #fff;
+}
+
+.mantine-RichTextEditor-content .ProseMirror p.is-editor-empty:first-child::before {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* NavLink hover/active -> brand tint instead of gray.
+   Adjust the percentage to make it lighter/darker. */
+.mantine-NavLink-root:hover {
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--brand-primary, #ffffff) 22%, transparent) !important;
+}
+
+.mantine-NavLink-root[data-active],
+.mantine-NavLink-root[data-active]:hover {
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--brand-primary, #ffffff) 32%, transparent) !important;
+}
+
+.mantine-datatable {
+  --table-border-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(0, 0, 0,0.8) !important;
+  backdrop-filter: blur(6px);
+}
+
+.mantine-Table-table,
+.mantine-Table-tbody tr,
+.mantine-Table-tbody td {
+  background-color: transparent;
+}
+
+.mantine-Table-tbody tr:nth-of-type(odd) td {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.mantine-Table-tbody tr:hover td {
+  background-color: color-mix(in srgb, var(--brand-primary, #ffffff) 16%, transparent);
+}
+
+.mantine-datatable-header th,
+.mantine-Table-thead th {
+  background-color: rgba(0, 0, 0, 0.4) !important;
+  color: #fff !important;
+}
+
+/* Empty state ("Belum ada data") -> themed, not gray. */
+.mantine-datatable-empty-state {
+  background-color: transparent !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Remove the gray circle wrapper behind the empty-state icon. */
+.mantine-datatable-empty-state-icon {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* Replace the default empty-state icon with a custom "inbox" glyph.
+   To use a different icon, swap the SVG inside url(...) below. */
+.mantine-datatable-empty-state-icon svg {
+  display: none !important;
+}
+
+.mantine-Modal-content {
+  background-color: rgba(9, 9, 11, 0.5) !important;
+  backdrop-filter: blur(50px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mantine-datatable-empty-state-icon::before {
+  content: '';
+  display: block;
+  width: 46px;
+  height: 46px;
+  background-color: rgba(255, 255, 255, 0.35);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.98 4a.5.5 0 0 0-.39.188L1.54 8H6a.5.5 0 0 1 .5.5 1.5 1.5 0 1 0 3 0A.5.5 0 0 1 10 8h4.46l-3.05-3.812A.5.5 0 0 0 11.02 4zm-1.17-.437A1.5 1.5 0 0 1 4.98 3h6.04a1.5 1.5 0 0 1 1.17.563l3.7 4.625a.5.5 0 0 1 .106.374l-.39 3.124A1.5 1.5 0 0 1 14.117 13H1.883a1.5 1.5 0 0 1-1.489-1.314l-.39-3.124a.5.5 0 0 1 .106-.374z'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.98 4a.5.5 0 0 0-.39.188L1.54 8H6a.5.5 0 0 1 .5.5 1.5 1.5 0 1 0 3 0A.5.5 0 0 1 10 8h4.46l-3.05-3.812A.5.5 0 0 0 11.02 4zm-1.17-.437A1.5 1.5 0 0 1 4.98 3h6.04a1.5 1.5 0 0 1 1.17.563l3.7 4.625a.5.5 0 0 1 .106.374l-.39 3.124A1.5 1.5 0 0 1 14.117 13H1.883a1.5 1.5 0 0 1-1.489-1.314l-.39-3.124a.5.5 0 0 1 .106-.374z'/%3E%3C/svg%3E") no-repeat center / contain;
+}

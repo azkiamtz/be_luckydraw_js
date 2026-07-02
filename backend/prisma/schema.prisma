@@ -1,0 +1,227 @@
+// Prisma schema for the Lucky Draw backend (PostgreSQL).
+// Domain tables mirror the original Laravel migrations; RBAC replaces the
+// Spatie permission tables with clean relations (role perms UNION direct perms).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Direct connection (bypass PgBouncer) used ONLY by migrate/introspection.
+  // Runtime Prisma Client uses `url`. DIRECT_URL must be set in .env
+  // (point it to Postgres directly on 5432, without pgbouncer).
+  directUrl = env("DIRECT_URL")
+}
+
+enum VoucherStatus {
+  Active
+  Completed
+  Expired
+}
+
+enum ContactLogStatus {
+  Process
+  Success
+  Failed
+}
+
+enum ContactLogMethod {
+  Email
+  Telegram
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  name            String
+  email           String           @unique
+  emailVerifiedAt DateTime?        @map("email_verified_at")
+  password        String
+  rememberToken   String?          @map("remember_token")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  roles           UserRole[]
+  permissions     UserPermission[]
+
+  @@map("users")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String
+  guardName   String           @default("web") @map("guard_name")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@unique([name, guardName])
+  @@map("roles")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  name        String
+  guardName   String           @default("web") @map("guard_name")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  roles       RolePermission[]
+  users       UserPermission[]
+
+  @@unique([name, guardName])
+  @@map("permissions")
+}
+
+model UserRole {
+  userId Int  @map("user_id")
+  roleId Int  @map("role_id")
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model UserPermission {
+  userId       Int        @map("user_id")
+  permissionId Int        @map("permission_id")
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+model RolePermission {
+  roleId       Int        @map("role_id")
+  permissionId Int        @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Asset {
+  id        Int      @id @default(autoincrement())
+  title     String
+  path      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  prizes    Prize[]
+
+  @@map("assets")
+}
+
+model Prize {
+  id        Int      @id @default(autoincrement())
+  assetId   Int      @map("asset_id")
+  name      String   @db.VarChar(20)
+  color     String   @db.VarChar(20)
+  image     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  vouchers  Voucher[]
+
+  @@index([assetId])
+  @@index([name])
+  @@map("prizes")
+}
+
+model Voucher {
+  id          Int           @id @default(autoincrement())
+  prizeId     Int           @map("prize_id")
+  code        String
+  username    String
+  status      VoucherStatus @default(Active)
+  isClaimed   Boolean       @default(false) @map("is_claimed")
+  expiredAt   DateTime      @map("expired_at")
+  description String
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  prize       Prize         @relation(fields: [prizeId], references: [id], onDelete: Cascade)
+
+  @@index([code])
+  @@index([username])
+  @@index([status])
+  @@index([isClaimed])
+  @@index([prizeId])
+  @@map("vouchers")
+}
+
+model VoucherLog {
+  id        Int      @id @default(autoincrement())
+  code      String?
+  username  String?
+  prize     String?
+  ipAddress String?  @map("ip_address") @db.VarChar(50)
+  agent     String?
+  claimAt   DateTime @default(now()) @map("claim_at")
+
+  @@index([code])
+  @@index([username])
+  @@index([claimAt])
+  @@map("voucher_logs")
+}
+
+model Setting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+
+  @@map("settings")
+}
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  phoneHash String?  @unique @map("phone_hash") @db.VarChar(64)
+  ipAddress String   @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@index([ipAddress])
+  @@index([createdAt])
+  @@map("contacts")
+}
+
+model ContactLog {
+  id            Int              @id @default(autoincrement())
+  email         String?          @db.VarChar(50)
+  method        ContactLogMethod @default(Email)
+  ipAddress     String?          @map("ip_address") @db.VarChar(50)
+  exportedAt    DateTime         @default(now()) @map("exported_at")
+  exportMessage String?          @map("export_message")
+  status        ContactLogStatus @default(Process)
+
+  @@index([email])
+  @@index([method])
+  @@index([exportedAt])
+  @@index([status])
+  @@map("contact_logs")
+}
+
+model TelegramUser {
+  id         Int       @id @default(autoincrement())
+  chatId     String    @unique @map("chat_id")
+  firstName  String?   @map("first_name")
+  lastName   String?   @map("last_name")
+  username   String?
+  isActive   Boolean   @default(true) @map("is_active")
+  verifiedAt DateTime? @map("verified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("telegram_users")
+}
