@@ -25,10 +25,16 @@ export class PublicApiController {
   async getPrizes(@Res({ passthrough: true }) res: FastifyReply) {
     try {
       const prizes = await this.redis.remember('prizes_list', 3600, async () => {
-        return this.prisma.prize.findMany({
+        const rows = await this.prisma.prize.findMany({
           orderBy: { id: 'asc' },
-          select: { name: true, color: true, image: true },
+          select: { name: true, color: true, image: true, isZonk: true },
         });
+        return rows.map((p) => ({
+          name: p.name,
+          color: p.color,
+          image: p.image,
+          is_zonk: p.isZonk,
+        }));
       });
       res.status(200);
       return envelope(prizes);
@@ -117,9 +123,15 @@ export class PublicApiController {
   @Get('get-terms')
   async getTerms(@Res({ passthrough: true }) res: FastifyReply) {
     try {
-      const term = await this.prisma.setting.findUnique({ where: { key: 'terms' } });
+      const settings = await this.prisma.setting.findMany({
+        where: { key: { in: ['terms', 'zonk_text'] } },
+      });
+      const map = new Map(settings.map((s) => [s.key, s.value]));
       res.status(200);
-      return envelope({ terms: term ? term.value : '' });
+      return envelope({
+        terms: map.get('terms') ?? '',
+        zonk_text: map.get('zonk_text') ?? '[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru',
+      });
     } catch (error) {
       res.status(500);
       return errorEnvelope(500, (error as Error).message);

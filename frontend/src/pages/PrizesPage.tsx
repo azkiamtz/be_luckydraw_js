@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActionIcon,
+  Badge,
   Button,
   ColorInput,
   Group,
@@ -8,6 +9,7 @@ import {
   Modal,
   Select,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -26,6 +28,7 @@ interface Prize {
   asset_id: number;
   name: string;
   color: string;
+  is_zonk: boolean;
   asset: { id: number; title: string; url: string } | null;
 }
 
@@ -37,10 +40,11 @@ interface RepeaterItem {
   asset_id: string | null;
   name: string;
   color: string;
+  is_zonk: boolean;
 }
 
 const PER_PAGE = 15;
-const emptyItem = (): RepeaterItem => ({ asset_id: null, name: '', color: '#f59e0b' });
+const emptyItem = (): RepeaterItem => ({ asset_id: null, name: '', color: '#f59e0b', is_zonk: false });
 
 export default function PrizesPage() {
   const { can } = useAuth();
@@ -67,14 +71,24 @@ export default function PrizesPage() {
   };
   const openEdit = (prize: Prize) => {
     setEditingId(prize.id);
-    setItems([{ asset_id: String(prize.asset_id), name: prize.name, color: prize.color }]);
+    setItems([{
+      asset_id: String(prize.asset_id),
+      name: prize.name,
+      color: prize.color,
+      is_zonk: Boolean(prize.is_zonk),
+    }]);
     setModalOpen(true);
   };
 
   const save = useMutation({
     mutationFn: async () => {
       if (editingId === null) {
-        const prizes = items.map((i) => ({ asset_id: Number(i.asset_id), name: i.name, color: i.color }));
+        const prizes = items.map((i) => ({
+          asset_id: Number(i.asset_id),
+          name: i.name,
+          color: i.color,
+          is_zonk: i.is_zonk,
+        }));
         return (await api.post('/admin-api/prizes', { prizes })).data;
       }
       const i = items[0];
@@ -82,6 +96,7 @@ export default function PrizesPage() {
         asset_id: Number(i.asset_id),
         name: i.name,
         color: i.color,
+        is_zonk: i.is_zonk,
       })).data;
     },
     onSuccess: () => {
@@ -175,6 +190,16 @@ export default function PrizesPage() {
             ),
           },
           {
+            accessor: 'is_zonk',
+            title: 'Zonk',
+            render: (r) =>
+              r.is_zonk ? (
+                <Badge color="orange" variant="light">Zonk</Badge>
+              ) : (
+                <Text size="sm" c="dimmed">❌</Text>
+              ),
+          },
+          {
             accessor: 'actions',
             title: 'Aksi',
             textAlign: 'right',
@@ -214,37 +239,45 @@ export default function PrizesPage() {
       >
         <Stack>
           {items.map((item, idx) => (
-            <Group key={idx} align='flex-start'>
-              <Select
-                label="Asset"
-                withAsterisk
-                className='w-full'
-                searchable
-                data={assetOptions}
-                value={item.asset_id}
-                onChange={(v) => updateItem(idx, { asset_id: v })}
-              />
-              <TextInput
-                label="Nama Hadiah"
-                withAsterisk
-                className='w-full'
-                maxLength={20}
-                value={item.name}
-                onChange={(e) => updateItem(idx, { name: e.currentTarget.value })}
-              />
-              <ColorInput
-                label="Warna"
-                withAsterisk
-                className='w-full'
-                value={item.color}
-                onChange={(v) => updateItem(idx, { color: v })}
+            <Stack key={idx} gap="sm">
+              <Group align="flex-start">
+                <Select
+                  label="Asset"
+                  withAsterisk
+                  className="w-full"
+                  searchable
+                  data={assetOptions}
+                  value={item.asset_id}
+                  onChange={(v) => updateItem(idx, { asset_id: v })}
+                />
+                <TextInput
+                  label="Nama Hadiah"
+                  withAsterisk
+                  className="w-full"
+                  maxLength={20}
+                  value={item.name}
+                  onChange={(e) => updateItem(idx, { name: e.currentTarget.value })}
+                />
+                <ColorInput
+                  label="Warna"
+                  withAsterisk
+                  className="w-full"
+                  value={item.color}
+                  onChange={(v) => updateItem(idx, { color: v })}
+                />
+              </Group>
+              <Switch
+                label="Tandai sebagai Zonk"
+                description="Jika aktif, APK menampilkan teks zonk dari Pengaturan Aplikasi"
+                checked={item.is_zonk}
+                onChange={(e) => updateItem(idx, { is_zonk: e.currentTarget.checked })}
               />
               {editingId === null && items.length > 1 && (
-                <ActionIcon color="red" className='px-2 w-full py-1 rounded-sm' onClick={() => setItems(items.filter((_, i) => i !== idx))}>
+                <ActionIcon color="red" className="px-2 w-full py-1 rounded-sm" onClick={() => setItems(items.filter((_, i) => i !== idx))}>
                   <IconTrash size={16} />
                 </ActionIcon>
               )}
-            </Group>
+            </Stack>
           ))}
 
           {editingId === null && (

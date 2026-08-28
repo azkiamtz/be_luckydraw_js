@@ -124,6 +124,7 @@ model Prize {
   name      String   @db.VarChar(20)
   color     String   @db.VarChar(20)
   image     String?
+  isZonk    Boolean  @default(false) @map("is_zonk")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 

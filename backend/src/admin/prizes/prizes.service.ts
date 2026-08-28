@@ -9,6 +9,7 @@ interface PrizeItem {
   asset_id: number;
   name: string;
   color: string;
+  is_zonk?: boolean;
 }
 
 @Injectable()
@@ -45,6 +46,7 @@ export class PrizesService {
         name: p.name,
         color: p.color,
         image: p.image,
+        is_zonk: p.isZonk,
         asset: p.asset
           ? { id: p.asset.id, title: p.asset.title, path: p.asset.path, url: this.s3.urlFor(p.asset.path) }
           : null,
@@ -68,11 +70,11 @@ export class PrizesService {
   }
 
   /** Bulk create from the repeater, or a single prize. Mirrors ManagePrizes. */
-  async create(body: { prizes?: PrizeItem[]; asset_id?: number; name?: string; color?: string }) {
+  async create(body: { prizes?: PrizeItem[]; asset_id?: number; name?: string; color?: string; is_zonk?: boolean }) {
     const items: PrizeItem[] =
       body.prizes && body.prizes.length > 0
         ? body.prizes
-        : [{ asset_id: body.asset_id!, name: body.name!, color: body.color! }];
+        : [{ asset_id: body.asset_id!, name: body.name!, color: body.color!, is_zonk: body.is_zonk }];
 
     if (items.some((i) => !i.asset_id || !i.name || !i.color)) {
       throw new BadRequestException('Each prize requires asset, name and color.');
@@ -81,7 +83,13 @@ export class PrizesService {
     for (const item of items) {
       const image = await this.imageForAsset(item.asset_id);
       await this.prisma.prize.create({
-        data: { assetId: item.asset_id, name: item.name, color: item.color, image },
+        data: {
+          assetId: item.asset_id,
+          name: item.name,
+          color: item.color,
+          image,
+          isZonk: Boolean(item.is_zonk),
+        },
       });
     }
 
@@ -96,7 +104,13 @@ export class PrizesService {
     const image = await this.imageForAsset(body.asset_id);
     await this.prisma.prize.update({
       where: { id },
-      data: { assetId: body.asset_id, name: body.name, color: body.color, image },
+      data: {
+        assetId: body.asset_id,
+        name: body.name,
+        color: body.color,
+        image,
+        isZonk: Boolean(body.is_zonk),
+      },
     });
 
     await this.redis.forget('prizes_list');

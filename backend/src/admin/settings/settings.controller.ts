@@ -15,7 +15,7 @@ export class SettingsController {
   }
 
   @Post()
-  update(@Body() body: { backend_domain?: string; terms?: string }) {
+  update(@Body() body: { backend_domain?: string; terms?: string; zonk_text?: string }) {
     return this.settings.update(body);
   }
 }

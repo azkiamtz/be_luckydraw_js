@@ -29,6 +29,7 @@ interface Settings {
   backend_domain: string;
   terms: string;
   telegram_verification_key: string | null;
+  zonk_text: string;
 }
 
 function StatCard({ label, value, icon, color }: { label: string; value: number; icon: React.ReactNode; color: string }) {
@@ -62,17 +63,23 @@ export default function DashboardPage() {
 
   const [backendDomain, setBackendDomain] = useState('');
   const [terms, setTerms] = useState('');
+  const [zonkText, setZonkText] = useState('');
 
   useEffect(() => {
     if (settingsQuery.data) {
       setBackendDomain(settingsQuery.data.backend_domain);
       setTerms(settingsQuery.data.terms);
+      setZonkText(settingsQuery.data.zonk_text ?? '');
     }
   }, [settingsQuery.data]);
 
   const saveSettings = useMutation({
     mutationFn: async () =>
-      (await api.post('/admin-api/settings', { backend_domain: backendDomain, terms })).data,
+      (await api.post('/admin-api/settings', {
+        backend_domain: backendDomain,
+        terms,
+        zonk_text: zonkText,
+      })).data,
     onSuccess: () => {
       notifySuccess('Pengaturan berhasil disimpan!');
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -116,6 +123,15 @@ export default function DashboardPage() {
             </Text>
             <RichTextField value={terms} onChange={setTerms} />
           </div>
+
+          <TextInput
+            label="Teks Zonk"
+            description={`Teks yang ditampilkan di APK saat hadiah yang menang ditandai sebagai Zonk. (${zonkText.length}/100)`}
+            value={zonkText}
+            onChange={(e) => setZonkText(e.currentTarget.value.slice(0, 100))}
+            maxLength={100}
+            placeholder="[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru"
+          />
 
           <div>
             <Text size="sm" fw={500} mb={4}>
