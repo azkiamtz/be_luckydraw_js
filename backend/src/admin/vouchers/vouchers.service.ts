@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, VoucherStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuthUser } from '../../auth/auth.types';
 import { ListQuery, PaginatedResult } from '../common/list-query';
+import { testerdevRequiredUsernameWhere } from '../common/testerdev';
 import { generateVoucherCode } from './voucher-code';
 
 interface VoucherItem {
@@ -22,13 +24,20 @@ export interface VoucherFilters {
 export class VouchersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(q: ListQuery, filters: VoucherFilters): Promise<PaginatedResult<any>> {
-    const where: Prisma.VoucherWhereInput = {};
+  async list(q: ListQuery, filters: VoucherFilters, user: AuthUser): Promise<PaginatedResult<any>> {
+    const where: Prisma.VoucherWhereInput = {
+      ...testerdevRequiredUsernameWhere(user),
+    };
 
     if (q.search) {
-      where.OR = [
-        { code: { contains: q.search, mode: 'insensitive' } },
-        { username: { contains: q.search, mode: 'insensitive' } },
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        {
+          OR: [
+            { code: { contains: q.search, mode: 'insensitive' } },
+            { username: { contains: q.search, mode: 'insensitive' } },
+          ],
+        },
       ];
     }
     if (filters.status && ['Active', 'Completed', 'Expired'].includes(filters.status)) {

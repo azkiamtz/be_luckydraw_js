@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExcelService } from '../../excel/excel.service';
+import { AuthUser } from '../../auth/auth.types';
 import { ListQuery, PaginatedResult } from '../common/list-query';
+import { testerdevUsernameWhere } from '../common/testerdev';
 import { laravelDate } from '../../common/serialize';
 
 interface DateRange {
@@ -17,13 +19,21 @@ export class VoucherLogsService {
     private readonly excel: ExcelService,
   ) {}
 
-  async list(q: ListQuery, range: DateRange): Promise<PaginatedResult<any>> {
+  async list(q: ListQuery, range: DateRange, user: AuthUser): Promise<PaginatedResult<any>> {
     const { gte, lte } = this.boundaries(range);
-    const where: Prisma.VoucherLogWhereInput = { claimAt: { gte, lte } };
+    const where: Prisma.VoucherLogWhereInput = {
+      claimAt: { gte, lte },
+      ...testerdevUsernameWhere(user),
+    };
     if (q.search) {
-      where.OR = [
-        { code: { contains: q.search, mode: 'insensitive' } },
-        { username: { contains: q.search, mode: 'insensitive' } },
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        {
+          OR: [
+            { code: { contains: q.search, mode: 'insensitive' } },
+            { username: { contains: q.search, mode: 'insensitive' } },
+          ],
+        },
       ];
     }
 
@@ -57,9 +67,9 @@ export class VoucherLogsService {
     };
   }
 
-  async exportExcel(range: DateRange): Promise<{ buffer: Buffer; filename: string }> {
+  async exportExcel(range: DateRange, user: AuthUser): Promise<{ buffer: Buffer; filename: string }> {
     const { gte, lte } = this.boundaries(range);
-    const buffer = await this.excel.generateVoucherLogsExport(gte, lte);
+    const buffer = await this.excel.generateVoucherLogsExport(gte, lte, user);
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
     return { buffer, filename: `voucher_logs_${stamp}.xlsx` };
   }

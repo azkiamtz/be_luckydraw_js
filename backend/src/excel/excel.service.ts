@@ -4,6 +4,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CryptService } from '../common/crypt.service';
 import { formatYmdHis } from '../common/datetime';
+import { AuthUser } from '../auth/auth.types';
+import { testerdevUsernameWhere } from '../admin/common/testerdev';
 
 @Injectable()
 export class ExcelService {
@@ -97,9 +99,16 @@ export class ExcelService {
   }
 
   /** Build the voucher logs xlsx buffer for a date range (sync download). */
-  async generateVoucherLogsExport(startDate: Date, endDate: Date): Promise<Buffer> {
+  async generateVoucherLogsExport(
+    startDate: Date,
+    endDate: Date,
+    user?: AuthUser,
+  ): Promise<Buffer> {
     const logs = await this.prisma.voucherLog.findMany({
-      where: { claimAt: { gte: startDate, lte: endDate } },
+      where: {
+        claimAt: { gte: startDate, lte: endDate },
+        ...testerdevUsernameWhere(user),
+      },
       orderBy: { claimAt: 'desc' },
     });
 

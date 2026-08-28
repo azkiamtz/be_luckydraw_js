@@ -12,7 +12,8 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/permissions.guard';
-import { Permissions } from '../../auth/permissions.decorator';
+import { CurrentUser, Permissions } from '../../auth/permissions.decorator';
+import { AuthUser } from '../../auth/auth.types';
 import { parseListQuery } from '../common/list-query';
 import { VouchersService } from './vouchers.service';
 
@@ -23,12 +24,16 @@ export class VouchersController {
 
   @Get()
   @Permissions('voucher.view')
-  list(@Query() query: Record<string, unknown>) {
-    return this.vouchers.list(parseListQuery(query), {
-      status: query.status as string,
-      is_claimed: query.is_claimed as string,
-      prize_id: query.prize_id as string,
-    });
+  list(@Query() query: Record<string, unknown>, @CurrentUser() user: AuthUser) {
+    return this.vouchers.list(
+      parseListQuery(query),
+      {
+        status: query.status as string,
+        is_claimed: query.is_claimed as string,
+        prize_id: query.prize_id as string,
+      },
+      user,
+    );
   }
 
   @Get('meta')
