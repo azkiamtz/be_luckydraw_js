@@ -25,15 +25,19 @@ export class PublicApiController {
   async getPrizes(@Res({ passthrough: true }) res: FastifyReply) {
     try {
       const prizes = await this.redis.remember('prizes_list', 3600, async () => {
-        const rows = await this.prisma.prize.findMany({
-          orderBy: { id: 'asc' },
-          select: { name: true, color: true, image: true, isZonk: true },
-        });
+        const [rows, zonkFlag] = await Promise.all([
+          this.prisma.prize.findMany({
+            orderBy: { id: 'asc' },
+            select: { name: true, color: true, image: true, isZonk: true },
+          }),
+          this.prisma.setting.findUnique({ where: { key: 'zonk_enabled' } }),
+        ]);
+        const zonkEnabled = zonkFlag?.value === 'true';
         return rows.map((p) => ({
           name: p.name,
           color: p.color,
           image: p.image,
-          is_zonk: p.isZonk,
+          is_zonk: zonkEnabled ? p.isZonk : false,
         }));
       });
       res.status(200);
@@ -124,13 +128,17 @@ export class PublicApiController {
   async getTerms(@Res({ passthrough: true }) res: FastifyReply) {
     try {
       const settings = await this.prisma.setting.findMany({
-        where: { key: { in: ['terms', 'zonk_text'] } },
+        where: { key: { in: ['terms', 'zonk_text', 'zonk_enabled'] } },
       });
       const map = new Map(settings.map((s) => [s.key, s.value]));
+      const zonkEnabled = map.get('zonk_enabled') === 'true';
       res.status(200);
       return envelope({
         terms: map.get('terms') ?? '',
-        zonk_text: map.get('zonk_text') ?? '[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru',
+        zonk_enabled: zonkEnabled,
+        zonk_text: zonkEnabled
+          ? (map.get('zonk_text') ?? '[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru')
+          : '',
       });
     } catch (error) {
       res.status(500);

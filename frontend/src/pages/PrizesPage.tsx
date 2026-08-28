@@ -61,12 +61,17 @@ export default function PrizesPage() {
     queryKey: ['prizes-meta'],
     queryFn: async () => (await api.get<PrizeMeta>('/admin-api/prizes/meta')).data,
   });
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => (await api.get<{ zonk_enabled: boolean }>('/admin-api/settings')).data,
+  });
+  const zonkEnabled = Boolean(settingsQuery.data?.zonk_enabled);
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['prizes'] });
   const assetOptions = (metaQuery.data?.assets ?? []).map((a) => ({ value: String(a.id), label: a.title }));
 
   const openCreate = () => {
     setEditingId(null);
-    setItems([emptyItem()]);
+    setItems([emptyItem()]); // is_zonk defaults to false
     setModalOpen(true);
   };
   const openEdit = (prize: Prize) => {
@@ -75,7 +80,7 @@ export default function PrizesPage() {
       asset_id: String(prize.asset_id),
       name: prize.name,
       color: prize.color,
-      is_zonk: Boolean(prize.is_zonk),
+      is_zonk: zonkEnabled ? Boolean(prize.is_zonk) : false,
     }]);
     setModalOpen(true);
   };
@@ -87,7 +92,7 @@ export default function PrizesPage() {
           asset_id: Number(i.asset_id),
           name: i.name,
           color: i.color,
-          is_zonk: i.is_zonk,
+          is_zonk: zonkEnabled ? i.is_zonk : false,
         }));
         return (await api.post('/admin-api/prizes', { prizes })).data;
       }
@@ -96,7 +101,7 @@ export default function PrizesPage() {
         asset_id: Number(i.asset_id),
         name: i.name,
         color: i.color,
-        is_zonk: i.is_zonk,
+        is_zonk: zonkEnabled ? i.is_zonk : false,
       })).data;
     },
     onSuccess: () => {
@@ -189,16 +194,20 @@ export default function PrizesPage() {
               </Group>
             ),
           },
-          {
-            accessor: 'is_zonk',
-            title: 'Zonk',
-            render: (r) =>
-              r.is_zonk ? (
-                <Badge color="orange" variant="light">Zonk</Badge>
-              ) : (
-                <Text size="sm" c="dimmed">❌</Text>
-              ),
-          },
+          ...(zonkEnabled
+            ? [
+                {
+                  accessor: 'is_zonk' as const,
+                  title: 'Zonk',
+                  render: (r: Prize) =>
+                    r.is_zonk ? (
+                      <Badge color="orange" variant="light">Zonk</Badge>
+                    ) : (
+                      <Text size="sm" c="dimmed">-</Text>
+                    ),
+                },
+              ]
+            : []),
           {
             accessor: 'actions',
             title: 'Aksi',
@@ -266,12 +275,14 @@ export default function PrizesPage() {
                   onChange={(v) => updateItem(idx, { color: v })}
                 />
               </Group>
-              <Switch
-                label="Tandai sebagai Zonk"
-                description="Jika aktif, APK menampilkan teks zonk dari Pengaturan Aplikasi"
-                checked={item.is_zonk}
-                onChange={(e) => updateItem(idx, { is_zonk: e.currentTarget.checked })}
-              />
+              {zonkEnabled && (
+                <Switch
+                  label="Tandai sebagai Zonk"
+                  description="Jika aktif, APK menampilkan teks zonk dari Pengaturan Aplikasi"
+                  checked={item.is_zonk}
+                  onChange={(e) => updateItem(idx, { is_zonk: e.currentTarget.checked })}
+                />
+              )}
               {editingId === null && items.length > 1 && (
                 <ActionIcon color="red" className="px-2 w-full py-1 rounded-sm" onClick={() => setItems(items.filter((_, i) => i !== idx))}>
                   <IconTrash size={16} />

@@ -7,6 +7,7 @@ import {
   Group,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -14,6 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconGift, IconTicket, IconCircleCheck, IconClockX } from '@tabler/icons-react';
 import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import { RichTextField } from '../components/RichTextField';
 import { notifyError, notifySuccess } from '../lib/notify';
 
@@ -30,6 +32,7 @@ interface Settings {
   terms: string;
   telegram_verification_key: string | null;
   zonk_text: string;
+  zonk_enabled: boolean;
 }
 
 function StatCard({ label, value, icon, color }: { label: string; value: number; icon: React.ReactNode; color: string }) {
@@ -51,6 +54,8 @@ function StatCard({ label, value, icon, color }: { label: string; value: number;
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const isDev = !!user?.roles.includes('dev');
   const queryClient = useQueryClient();
   const statsQuery = useQuery({
     queryKey: ['dashboard-stats'],
@@ -64,22 +69,33 @@ export default function DashboardPage() {
   const [backendDomain, setBackendDomain] = useState('');
   const [terms, setTerms] = useState('');
   const [zonkText, setZonkText] = useState('');
+  const [zonkEnabled, setZonkEnabled] = useState(false);
 
   useEffect(() => {
     if (settingsQuery.data) {
       setBackendDomain(settingsQuery.data.backend_domain);
       setTerms(settingsQuery.data.terms);
       setZonkText(settingsQuery.data.zonk_text ?? '');
+      setZonkEnabled(Boolean(settingsQuery.data.zonk_enabled));
     }
   }, [settingsQuery.data]);
 
   const saveSettings = useMutation({
-    mutationFn: async () =>
-      (await api.post('/admin-api/settings', {
+    mutationFn: async () => {
+      const payload: Record<string, unknown> = {
         backend_domain: backendDomain,
         terms,
-        zonk_text: zonkText,
-      })).data,
+      };
+      // Only role `dev` may send the feature toggle
+      if (isDev) {
+        payload.zonk_enabled = zonkEnabled;
+      }
+      // Text only saved when feature is ON
+      if (zonkEnabled) {
+        payload.zonk_text = zonkText;
+      }
+      return (await api.post('/admin-api/settings', payload)).data;
+    },
     onSuccess: () => {
       notifySuccess('Pengaturan berhasil disimpan!');
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -124,14 +140,25 @@ export default function DashboardPage() {
             <RichTextField value={terms} onChange={setTerms} />
           </div>
 
-          <TextInput
-            label="Teks Zonk"
-            description={`Teks yang ditampilkan di APK saat hadiah yang menang ditandai sebagai Zonk. (${zonkText.length}/100)`}
-            value={zonkText}
-            onChange={(e) => setZonkText(e.currentTarget.value.slice(0, 100))}
-            maxLength={100}
-            placeholder="[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru"
-          />
+          {isDev && (
+            <Switch
+              label="Aktifkan Fitur Zonk"
+              description="Hanya role dev yang dapat mengubah pengaturan ini. Jika nonaktif, kolom zonk di Hadiah disembunyikan."
+              checked={zonkEnabled}
+              onChange={(e) => setZonkEnabled(e.currentTarget.checked)}
+            />
+          )}
+
+          {zonkEnabled && (
+            <TextInput
+              label="Teks Zonk"
+              description={`Teks yang ditampilkan di APK saat hadiah yang menang ditandai sebagai Zonk. (${zonkText.length}/100)`}
+              value={zonkText}
+              onChange={(e) => setZonkText(e.currentTarget.value.slice(0, 100))}
+              maxLength={100}
+              placeholder="[ ZonK ] - Deposit lagi Yuk Agar Dapat Voucher Baru"
+            />
+          )}
 
           <div>
             <Text size="sm" fw={500} mb={4}>

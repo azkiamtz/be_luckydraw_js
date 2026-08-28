@@ -80,6 +80,8 @@ export class PrizesService {
       throw new BadRequestException('Each prize requires asset, name and color.');
     }
 
+    const zonkEnabled = await this.isZonkFeatureEnabled();
+
     for (const item of items) {
       const image = await this.imageForAsset(item.asset_id);
       await this.prisma.prize.create({
@@ -88,7 +90,8 @@ export class PrizesService {
           name: item.name,
           color: item.color,
           image,
-          isZonk: Boolean(item.is_zonk),
+          // Default false; only persist true when feature flag is ON
+          isZonk: zonkEnabled ? Boolean(item.is_zonk) : false,
         },
       });
     }
@@ -102,6 +105,7 @@ export class PrizesService {
     if (!prize) throw new NotFoundException('Prize not found');
 
     const image = await this.imageForAsset(body.asset_id);
+    const zonkEnabled = await this.isZonkFeatureEnabled();
     await this.prisma.prize.update({
       where: { id },
       data: {
@@ -109,7 +113,7 @@ export class PrizesService {
         name: body.name,
         color: body.color,
         image,
-        isZonk: Boolean(body.is_zonk),
+        isZonk: zonkEnabled ? Boolean(body.is_zonk) : false,
       },
     });
 
@@ -136,5 +140,10 @@ export class PrizesService {
     const asset = await this.prisma.asset.findUnique({ where: { id: assetId } });
     if (!asset) throw new BadRequestException('Selected asset does not exist.');
     return this.s3.urlFor(asset.path);
+  }
+
+  private async isZonkFeatureEnabled(): Promise<boolean> {
+    const row = await this.prisma.setting.findUnique({ where: { key: 'zonk_enabled' } });
+    return row?.value === 'true';
   }
 }
